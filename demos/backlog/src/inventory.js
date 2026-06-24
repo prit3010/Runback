@@ -7,7 +7,9 @@
  */
 function sortInventory(skus) {
   if (!Array.isArray(skus)) throw new TypeError('skus must be an array');
-  return [...skus].sort();
+  return [...skus].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  );
 }
 
 module.exports = { sortInventory };
