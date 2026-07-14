@@ -73,7 +73,7 @@ def _seed_failed_run(session: Session, *, run_id: str = "run_h") -> str:
 def test_get_recommendation_returns_full_schema(client):
     with Session(engine) as session:
         failed = _seed_failed_run(session)
-    response = client.get("/api/runs/run_h/replay/recommendation", params={"nodeId": failed})
+    response = client.get("/api/runs/run_h/replay/recommendation", params={"node_id": failed})
     assert response.status_code == 200
     body = response.json()
     for key in (
@@ -98,13 +98,13 @@ def test_get_recommendation_404s_for_missing_node(client):
         builder = DagBuilder(session, run_id="run_404")
         builder.run()
         builder.commit()
-    response = client.get("/api/runs/run_404/replay/recommendation", params={"nodeId": "ghost"})
+    response = client.get("/api/runs/run_404/replay/recommendation", params={"node_id": "ghost"})
     assert response.status_code == 404
 
 
 def test_get_recommendation_404s_for_missing_run(client):
     response = client.get(
-        "/api/runs/run_does_not_exist/replay/recommendation", params={"nodeId": "n1"}
+        "/api/runs/run_does_not_exist/replay/recommendation", params={"node_id": "n1"}
     )
     assert response.status_code == 404
 
@@ -115,7 +115,7 @@ def test_get_recommendation_400s_when_no_checkpoint_exists(client):
         builder.run()
         builder.node("n1", label="Read", status="failed")
         builder.commit()
-    response = client.get("/api/runs/run_no_cp/replay/recommendation", params={"nodeId": "n1"})
+    response = client.get("/api/runs/run_no_cp/replay/recommendation", params={"node_id": "n1"})
     assert response.status_code == 400
     assert "checkpoint" in response.json()["detail"].lower()
 
@@ -142,11 +142,33 @@ def test_post_replay_creates_attempt_and_signals_runner(client, fake_runner, mon
         row = session.get(ReplayAttempt, body["id"])
     assert row is not None
     assert row.resume_prompt and "ship the thing" in row.resume_prompt
+    with Session(engine) as session:
+        replay_nodes = session.exec(
+            select(Node).where(
+                Node.run_id == "run_post1",
+                Node.branch_id == body["new_branch_id"],
+                Node.type == "replay",
+            )
+        ).all()
+        assert len(replay_nodes) == 1
+        replay_node = replay_nodes[0]
+        assert failed in (replay_node.input_json or {}).get("source_node_id", "")
+        replay_edge = session.exec(
+            select(Edge).where(
+                Edge.run_id == "run_post1",
+                Edge.branch_id == body["new_branch_id"],
+                Edge.source_node_id == failed,
+                Edge.target_node_id == replay_node.id,
+                Edge.edge_type == "replay",
+            )
+        ).first()
+        assert replay_edge is not None
     msg = fake_runner.received[-1]
     assert msg["action"] == "replay"
     assert msg["run_id"] == "run_post1"
     assert msg["new_branch_id"] == body["new_branch_id"]
     assert msg["replay_id"] == body["id"]
+    assert msg["repo_path"] == "/tmp/x"
 
 
 def test_post_replay_uses_edited_resume_prompt_when_provided(client, fake_runner, monkeypatch):

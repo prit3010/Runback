@@ -35,6 +35,20 @@ def _is_git_repo(path: Path) -> bool:
     return result.returncode == 0
 
 
+def git_root(path: Path) -> Path:
+    if not path.exists():
+        raise WorktreeError(f"path does not exist: {path}")
+    result = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        cwd=str(path),
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise WorktreeError(f"not a git repo: {path}")
+    return Path(result.stdout.strip()).resolve()
+
+
 def create_worktree(*, repo_root: Path, worktree_path: Path, base_ref: str) -> None:
     if not _is_git_repo(repo_root):
         raise WorktreeError(f"not a git repo: {repo_root}")

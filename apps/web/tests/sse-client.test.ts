@@ -8,14 +8,25 @@ class FakeEventSource {
   onerror: (() => void) | null = null;
   url: string;
   closed = false;
+  listeners: Record<string, ((event: MessageEvent) => void)[]> = {};
 
   constructor(url: string) {
     this.url = url;
     FakeEventSource.instances.push(this);
   }
 
+  addEventListener(type: string, listener: (event: MessageEvent) => void) {
+    (this.listeners[type] ??= []).push(listener);
+  }
+
   emit(event: SseEvent) {
     this.onmessage?.({ data: JSON.stringify(event) } as MessageEvent);
+  }
+
+  emitNamed(event: SseEvent) {
+    for (const listener of this.listeners[event.type] ?? []) {
+      listener({ data: JSON.stringify(event) } as MessageEvent);
+    }
   }
 
   fail() {
@@ -46,6 +57,30 @@ describe("RunEventStream", () => {
     });
 
     expect(events[0]?.type).toBe("node.updated");
+    stream.close();
+  });
+
+  it("dispatches named SSE events as published by the backend", () => {
+    const events: SseEvent[] = [];
+    const stream = new RunEventStream("run_1", (event) => events.push(event), "http://api");
+
+    FakeEventSource.instances[0].emitNamed({
+      type: "node.created",
+      run_id: "run_1",
+      ts: "2026-05-09T00:00:00Z",
+      payload: {
+        node_id: "node_1",
+        branch_id: "branch_1",
+        group_id: null,
+        type: "tool",
+        label: "npm test",
+        tool_name: "Bash",
+        recovery_policy: "rerun",
+        status: "running",
+      },
+    });
+
+    expect(events[0]?.type).toBe("node.created");
     stream.close();
   });
 

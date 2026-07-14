@@ -16,6 +16,9 @@ from runback_server.classifier.keys import (
 
 def test_imported_parse_helpers_are_callable():
     assert parse_gh_pr_create("gh pr create") == {}
+    assert parse_gh_pr_create("gh pr create --head fix/issue-1") == {
+        "head": "fix/issue-1"
+    }
     assert parse_npm_publish("npm publish") == {}
     assert parse_slack_post("slack-cli post")
     assert parse_curl("curl https://example.com")
@@ -34,6 +37,16 @@ def test_gh_pr_create_key_with_branch_and_repo():
 def test_gh_pr_create_key_falls_back_to_unknown_repo_when_missing():
     key = derive_key(kind="gh_pr_create", command="gh pr create", head_branch="fix/issue-1")
     assert key == "gh:pr:unknown/unknown:fix/issue-1"
+
+
+def test_gh_pr_create_key_extracts_head_branch_from_command():
+    key = derive_key(
+        kind="gh_pr_create",
+        command=(
+            'gh pr create --title "fix" --body "body" --head fix/issue-2 2>&1'
+        ),
+    )
+    assert key == "gh:pr:unknown/unknown:fix/issue-2"
 
 
 def test_git_push_key_extracts_branch_from_command():
@@ -72,6 +85,15 @@ def test_slack_post_key_handles_hash_prefix_idempotently():
     key1 = derive_key(kind="slack_post", command="slack-cli post --channel growth -m 'hi'")
     key2 = derive_key(kind="slack_post", command="slack-cli post --channel '#growth' -m 'hi'")
     assert key1 == key2
+
+
+def test_slack_post_key_parses_long_message_flag():
+    expected_hash = hashlib.sha256(b"hello world").hexdigest()
+    key = derive_key(
+        kind="slack_post",
+        command="slack-cli post --channel '#growth' --message 'hello world'",
+    )
+    assert key == f"slack:#growth:{expected_hash}"
 
 
 def test_npm_publish_key_uses_package_and_version():

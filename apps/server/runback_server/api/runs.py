@@ -243,6 +243,16 @@ def create_checkpoint(run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
             created_at=datetime.now(UTC),
         )
         session.add(checkpoint)
+        node_id = payload.get("node_id")
+        if node_id:
+            node = session.get(Node, node_id)
+            if node is not None and node.run_id == run_id:
+                label = str(payload["label"])
+                if label.startswith("post_"):
+                    node.checkpoint_after_id = checkpoint.id
+                else:
+                    node.checkpoint_before_id = checkpoint.id
+                session.add(node)
         session.commit()
         session.refresh(checkpoint)
         return _serialize_checkpoint(checkpoint)
@@ -293,7 +303,9 @@ def get_node(run_id: str, node_id: str) -> dict:
             raise HTTPException(status_code=404, detail=f"run not found: {run_id}")
         node = session.get(Node, node_id)
         if node is None or node.run_id != run_id:
-            raise HTTPException(status_code=404, detail=f"node not found in run {run_id}: {node_id}")
+            raise HTTPException(
+                status_code=404, detail=f"node not found in run {run_id}: {node_id}"
+            )
 
         edges = session.exec(
             select(NodeArtifactEdge).where(NodeArtifactEdge.node_id == node_id)

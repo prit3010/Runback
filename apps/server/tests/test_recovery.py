@@ -192,6 +192,37 @@ def test_select_recovery_uses_run_start_when_no_inline_checkpoint():
     assert rec.recommended_checkpoint_id == "cp_0"
 
 
+def test_select_recovery_prefers_nearest_post_mutation_checkpoint():
+    with Session(engine) as session:
+        builder = DagBuilder(session, run_id="run_post_cp")
+        builder.run()
+        builder.checkpoint("cp_0", label="run start")
+        builder.checkpoint("cp_after_report", label="post_edit", node_id="n_write")
+        builder.node("n_read", label="Read urls.txt", policy="reuse_cached")
+        builder.node(
+            "n_write",
+            label="Write report.md",
+            policy="restore_checkpoint",
+            checkpoint_after_id="cp_after_report",
+        )
+        builder.node(
+            "n_validate",
+            label="Bash validate-report",
+            policy="rerun",
+            status="failed",
+            tool_name="Bash",
+        )
+        builder.chain("n_read", "n_write", "n_validate")
+        builder.commit()
+        rec = select_recovery(
+            session,
+            run_id="run_post_cp",
+            failed_node_id="n_validate",
+            branch_id="branch_root",
+        )
+    assert rec.recommended_checkpoint_id == "cp_after_report"
+
+
 def test_select_recovery_raises_when_failed_node_missing():
     with Session(engine) as session:
         builder = DagBuilder(session, run_id="run_x")

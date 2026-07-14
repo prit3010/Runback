@@ -9,6 +9,9 @@
     "PostToolUse": [
       {"matcher": "*", "hooks": [{"type": "command", "command": "$RUNBACK_HOOK_FORWARD"}]}
     ],
+    "PostToolUseFailure": [
+      {"matcher": "*", "hooks": [{"type": "command", "command": "$RUNBACK_HOOK_FORWARD"}]}
+    ],
     "Stop": [
       {"matcher": "*", "hooks": [{"type": "command", "command": "$RUNBACK_HOOK_FORWARD"}]}
     ]

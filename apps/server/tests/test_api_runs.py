@@ -1,15 +1,14 @@
 """Real impls of GET /api/runs and GET /api/runs/{runId}."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
-
 from runback_server.db import create_all, engine
 from runback_server.main import app
 from runback_server.models import Run
+from sqlmodel import Session, select
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +26,7 @@ def client():
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _seed_run(rid: str, status: str = "running", offset_minutes: int = 0) -> None:

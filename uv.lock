@@ -1027,6 +1027,28 @@ provides-extras = ["dev"]
 name = "runback-workspace"
 version = "0.0.0"
 source = { virtual = "." }
+dependencies = [
+    { name = "runback-cli" },
+    { name = "runback-server" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "runback-cli", extra = ["dev"] },
+    { name = "runback-server", extra = ["dev"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "runback-cli", editable = "packages/runback-cli" },
+    { name = "runback-server", editable = "apps/server" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "runback-cli", extras = ["dev"], editable = "packages/runback-cli" },
+    { name = "runback-server", extras = ["dev"], editable = "apps/server" },
+]
 
 [[package]]
 name = "six"

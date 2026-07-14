@@ -26,7 +26,7 @@ def test_install_settings_local_writes_fresh_config(tmp_path: Path) -> None:
     workspace.mkdir()
     path = install_settings_local(workspace=workspace)
     cfg = json.loads(path.read_text())
-    for event in ("UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
+    for event in ("UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop"):
         assert event in cfg["hooks"]
 
 

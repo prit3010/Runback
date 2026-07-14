@@ -91,7 +91,7 @@ export function RunDag({ dag, onSelectNode }: { dag: RunDagSnapshot; onSelectNod
     const baseNodes = visibleNodes.map((node, index) => ({
       id: node.id,
       type: nodeType(node),
-      position: positions.get(node.id) ?? { x: index * 260, y: (index % 4) * 140 },
+      position: positions.get(node.id) ?? { x: (index % 4) * 260, y: index * 140 },
       data: node,
     }));
     const groupNodes = dag.groups.map((group, index) => ({

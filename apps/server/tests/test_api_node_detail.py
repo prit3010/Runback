@@ -1,12 +1,10 @@
 """GET /api/runs/{runId}/nodes/{nodeId} returns NodeDetail with artifacts."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
-
 from runback_server.db import create_all, engine
 from runback_server.main import app
 from runback_server.models import (
@@ -19,6 +17,7 @@ from runback_server.models import (
     RunGroup,
     SideEffectLog,
 )
+from sqlmodel import Session, select
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +49,7 @@ def client():
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _seed_node_with_artifact() -> tuple[str, str, str]:

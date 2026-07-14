@@ -39,7 +39,23 @@ def parse_git_push(command: str) -> dict[str, str]:
 
 
 def parse_gh_pr_create(command: str) -> dict[str, str]:
-    return {}
+    """Extract useful fields from common gh pr create command shapes."""
+    tokens = _safe_shlex(command)
+    if tokens[:3] != ["gh", "pr", "create"]:
+        return {}
+
+    parsed: dict[str, str] = {}
+    idx = 3
+    while idx < len(tokens):
+        token = tokens[idx]
+        if token == "--head" and idx + 1 < len(tokens):
+            parsed["head"] = tokens[idx + 1]
+            idx += 2
+            continue
+        if token.startswith("--head="):
+            parsed["head"] = token.split("=", 1)[1]
+        idx += 1
+    return parsed
 
 
 def parse_npm_publish(command: str) -> dict[str, str]:
@@ -47,7 +63,9 @@ def parse_npm_publish(command: str) -> dict[str, str]:
 
 
 _SLACK_CHANNEL = re.compile(r"--channel(?:\s+|=)([^\s]+)")
-_SLACK_MESSAGE = re.compile(r"-m\s+(?:'([^']*)'|\"([^\"]*)\"|(\S+))")
+_SLACK_MESSAGE = re.compile(
+    r"(?:-m|--message)(?:\s+|=)(?:'([^']*)'|\"([^\"]*)\"|(\S+))"
+)
 
 
 def parse_slack_post(command: str) -> dict[str, str]:
@@ -117,7 +135,9 @@ def derive_key(
 ) -> str:
     """Return a stable idempotency key for a classified side-effect command."""
     if kind == "gh_pr_create":
-        return f"gh:pr:{cwd_repo or 'unknown/unknown'}:{head_branch or 'HEAD'}"
+        parsed = parse_gh_pr_create(command)
+        branch = head_branch or parsed.get("head") or "HEAD"
+        return f"gh:pr:{cwd_repo or 'unknown/unknown'}:{branch}"
 
     if kind == "git_push":
         parsed = parse_git_push(command)

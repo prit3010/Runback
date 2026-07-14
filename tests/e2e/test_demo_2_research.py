@@ -10,7 +10,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.slow
-def test_demo_2_unattended_first_pass(runback_stack, latest_run_id, side_effects, reset_demo_research):
+def test_demo_2_unattended_first_pass(
+    runback_stack, latest_run_id, side_effects, reset_demo_research
+):
     result = subprocess.run(
         ["bash", str(REPO_ROOT / "scripts" / "demo-2.sh")],
         capture_output=True,
@@ -19,21 +21,16 @@ def test_demo_2_unattended_first_pass(runback_stack, latest_run_id, side_effects
     )
     assert result.returncode == 0, f"demo-2.sh failed: {result.stdout}\n{result.stderr}"
 
-    run_id = latest_run_id(timeout=600, terminal_states=("success", "failed", "paused"))
+    run_id = latest_run_id(timeout=600, terminal_states=("failed", "paused"))
     slack_rows = side_effects(run_id, kind="slack_post")
-    assert len(slack_rows) <= 1, f"expected <=1 slack post, got {len(slack_rows)}: {slack_rows}"
+    assert slack_rows == [], f"expected no first-pass Slack rows before replay, got: {slack_rows}"
 
     slack_files = list((REPO_ROOT / "demos" / "research" / ".fake-slack").glob("*.txt"))
-    assert len(slack_files) <= 1, f"expected <=1 slack file, got {len(slack_files)}"
-
-    if slack_files:
-        body = slack_files[0].read_text()
-        assert "channel=#growth" in body
-        assert "---" in body
+    assert slack_files == [], f"expected no first-pass Slack files before replay, got {slack_files}"
 
     report = REPO_ROOT / "demos" / "research" / "report.md"
-    if report.exists():
-        assert report.stat().st_size > 0
+    assert report.exists()
+    assert report.stat().st_size > 0
 
 
 @pytest.mark.slow

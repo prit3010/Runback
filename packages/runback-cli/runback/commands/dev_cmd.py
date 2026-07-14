@@ -19,13 +19,23 @@ from runback.config import get_settings
 def dev(no_web: bool, no_server: bool, no_runner: bool) -> None:
     """Start backend, frontend, and runner daemon together."""
     settings = get_settings()
+    # Backend processes run with cwd=apps/server; pin the shared runtime root
+    # (and the DB inside it) to the directory `runback dev` was invoked from so
+    # the server and runner agree on one `.runback` (see runtime-layout.md).
+    server_env = {
+        **os.environ,
+        "RUNBACK_RUNTIME_ROOT": str(settings.runtime_root),
+        "RUNBACK_DB_PATH": os.environ.get(
+            "RUNBACK_DB_PATH", str(settings.runtime_root / "runback.db")
+        ),
+    }
     procs: list[tuple[str, subprocess.Popen]] = []
     if not no_server:
         click.secho("preparing backend database", fg="cyan")
         migration = subprocess.run(
             ["uv", "run", "--extra", "dev", "alembic", "upgrade", "head"],
             cwd="apps/server",
-            env=os.environ.copy(),
+            env=server_env,
         )
         if migration.returncode != 0:
             raise click.ClickException("backend database migration failed")
@@ -46,7 +56,7 @@ def dev(no_web: bool, no_server: bool, no_runner: bool) -> None:
                         "--reload",
                     ],
                     cwd="apps/server",
-                    env=os.environ.copy(),
+                    env=server_env,
                 ),
             )
         )

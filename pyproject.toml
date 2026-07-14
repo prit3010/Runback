@@ -3,9 +3,23 @@ name = "runback-workspace"
 version = "0.0.0"
 description = "Runback monorepo workspace root"
 requires-python = ">=3.11"
+dependencies = [
+  "runback-server",
+  "runback-cli",
+]
+
+[dependency-groups]
+dev = [
+  "runback-server[dev]",
+  "runback-cli[dev]",
+]
 
 [tool.uv.workspace]
 members = ["apps/server", "packages/runback-cli"]
+
+[tool.uv.sources]
+runback-server = { workspace = true }
+runback-cli = { workspace = true }
 
 [tool.ruff]
 line-length = 100

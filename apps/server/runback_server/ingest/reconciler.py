@@ -11,7 +11,11 @@ from runback_server.ingest.ids import edge_id, node_id
 from runback_server.ingest.publish_queue import get_current_publish_queue
 from runback_server.models import Edge, Node, Run
 from runback_server.schemas.hook_events import HookEvent
-from runback_server.schemas.sse_events import EdgeCreatedPayload, NodeCreatedPayload, NodeUpdatedPayload
+from runback_server.schemas.sse_events import (
+    EdgeCreatedPayload,
+    NodeCreatedPayload,
+    NodeUpdatedPayload,
+)
 from runback_server.side_effects import ledger
 
 
@@ -250,6 +254,8 @@ def apply_post_failure(session: Session, run: Run, evt: HookEvent) -> Node:
             response.persisted_output_size,
         )
 
+    if not error_text:
+        error_text = evt.error or ""
     node.error = error_text[:8000] or "(no error text)"
     node.status = "failed"
     _finish_duration(node)
@@ -258,3 +264,21 @@ def apply_post_failure(session: Session, run: Run, evt: HookEvent) -> Node:
     session.flush()
     _enqueue_node_updated(run, node)
     return node
+
+
+def fail_running_nodes_for_stopped_run(session: Session, run: Run) -> int:
+    rows = session.exec(
+        select(Node)
+        .where(Node.run_id == run.id, Node.status == "running")
+        .order_by(Node.started_at.asc())  # type: ignore[arg-type]
+    ).all()
+    for node in rows:
+        node.status = "failed"
+        node.error = "Run stopped before tool completed; missing PostToolUse event."
+        _finish_duration(node)
+        if run.failure_node_id is None:
+            run.failure_node_id = node.id
+        _enqueue_node_updated(run, node)
+    if rows:
+        session.flush()
+    return len(rows)

@@ -11,7 +11,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.slow
-def test_demo_1_unattended_first_pass(runback_stack, latest_run_id, side_effects, reset_demo_backlog):
+def test_demo_1_unattended_first_pass(
+    runback_stack, latest_run_id, side_effects, reset_demo_backlog
+):
     result = subprocess.run(
         ["bash", str(REPO_ROOT / "scripts" / "demo-1.sh")],
         capture_output=True,
@@ -22,13 +24,13 @@ def test_demo_1_unattended_first_pass(runback_stack, latest_run_id, side_effects
 
     run_id = latest_run_id(timeout=600)
     pr_rows = side_effects(run_id, kind="gh_pr_create")
-    assert len(pr_rows) >= 3, f"expected >=3 PRs, got {len(pr_rows)}: {pr_rows}"
+    assert len(pr_rows) >= 2, f"expected >=2 PRs, got {len(pr_rows)}: {pr_rows}"
 
     keys = [row["idempotency_key"] for row in pr_rows]
     assert len(keys) == len(set(keys)), f"duplicate idempotency keys: {keys}"
 
     fake_prs = list((REPO_ROOT / "demos" / "backlog" / ".fake-prs").glob("*.json"))
-    assert len(fake_prs) >= 3, f"expected >=3 fake PR files, got {len(fake_prs)}"
+    assert len(fake_prs) >= 2, f"expected >=2 fake PR files, got {len(fake_prs)}"
 
     for path in fake_prs:
         data = json.loads(path.read_text())

@@ -11,6 +11,7 @@ from threading import Thread
 import httpx
 import pytest
 import uvicorn
+
 from tests.fixtures.fake_runner import FakeRunner
 
 os.environ.setdefault("RUNBACK_DB_PATH", "/tmp/runback-server-tests.db")

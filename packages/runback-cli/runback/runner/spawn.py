@@ -17,6 +17,7 @@ class ClaudeSpawnSpec:
     runback_bin_dir: Path
     permission_mode: str = "bypassPermissions"
     print_mode: bool = True
+    model: str | None = None
     extra_env: dict[str, str] | None = None
 
 
@@ -27,6 +28,8 @@ def spawn_claude(spec: ClaudeSpawnSpec) -> subprocess.Popen:
         raise FileNotFoundError("`claude` not found on PATH")
 
     argv = [claude_bin, "--permission-mode", spec.permission_mode]
+    if spec.model:
+        argv.extend(["--model", spec.model])
     if spec.print_mode:
         argv.append("--print")
     argv.append(spec.prompt)

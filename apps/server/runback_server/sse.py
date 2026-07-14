@@ -101,11 +101,15 @@ class SseBus:
         evt = _EdgeCreated(run_id=run_id, type="edge.created", payload=payload)
         await self._broadcast(run_id, evt)
 
-    async def publish_checkpoint_created(self, run_id: str, payload: CheckpointCreatedPayload) -> None:
+    async def publish_checkpoint_created(
+        self, run_id: str, payload: CheckpointCreatedPayload
+    ) -> None:
         evt = _CheckpointCreated(run_id=run_id, type="checkpoint.created", payload=payload)
         await self._broadcast(run_id, evt)
 
-    async def publish_side_effect_logged(self, run_id: str, payload: SideEffectLoggedPayload) -> None:
+    async def publish_side_effect_logged(
+        self, run_id: str, payload: SideEffectLoggedPayload
+    ) -> None:
         evt = _SideEffectLogged(run_id=run_id, type="side_effect.logged", payload=payload)
         await self._broadcast(run_id, evt)
 

@@ -36,6 +36,7 @@ class ReplayLaunchPayload:
     replay_id: str
     git_ref: str | None = None
     workspace_path: str | None = None
+    repo_path: str | None = None
 
     def to_wire(self) -> dict[str, Any]:
         payload = {key: value for key, value in asdict(self).items() if value is not None}
