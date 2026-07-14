@@ -7,4 +7,13 @@ describe("StatusPill", () => {
     render(<StatusPill status="running" />);
     expect(screen.getByText("running")).toBeInTheDocument();
   });
+
+  it("renders side-effect ledger statuses instead of falling back to pending", () => {
+    render(<StatusPill status="executed" />);
+    expect(screen.getByText("executed")).toBeInTheDocument();
+    render(<StatusPill status="blocked" />);
+    expect(screen.getByText("blocked")).toBeInTheDocument();
+    render(<StatusPill status="pending_approval" />);
+    expect(screen.getByText("pending approval")).toBeInTheDocument();
+  });
 });

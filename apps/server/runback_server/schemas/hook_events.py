@@ -34,6 +34,7 @@ class HookEvent(BaseModel):
     tool_use_id: str | None = None
     tool_input: dict[str, Any] | None = None
     tool_response: ToolResponse | None = None
+    error: str | None = None
     prompt: str | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
 

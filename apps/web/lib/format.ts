@@ -1,3 +1,10 @@
+// Backend timestamps are UTC but serialized without a timezone suffix;
+// `new Date()` would otherwise read them as local time.
+export function parseUtcDate(value: string) {
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(value);
+  return new Date(hasZone ? value : `${value}Z`);
+}
+
 export function formatDateTime(value?: string | null) {
   if (!value) return "n/a";
   return new Intl.DateTimeFormat("en", {
@@ -5,7 +12,7 @@ export function formatDateTime(value?: string | null) {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(parseUtcDate(value));
 }
 
 export function formatDuration(ms?: number | null) {
@@ -17,7 +24,7 @@ export function formatDuration(ms?: number | null) {
 
 export function timeAgo(value?: string | null) {
   if (!value) return "never";
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1_000));
+  const seconds = Math.max(0, Math.floor((Date.now() - parseUtcDate(value).getTime()) / 1_000));
   if (seconds < 60) return `${seconds}s ago`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;

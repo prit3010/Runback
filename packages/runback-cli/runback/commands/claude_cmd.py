@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 import sys
 from pathlib import Path
@@ -10,6 +11,18 @@ import click
 import ulid
 
 from runback.config import get_settings
+
+
+_FORWARDED_ENV_NAMES = {
+    "PATH",
+    "RUNBACK_CLAUDE_MODEL",
+    "RUNBACK_DEMO_BACKLOG_DIR",
+    "RUNBACK_DEMO_MODE",
+    "RUNBACK_DEMO_PAGE_LIMIT",
+    "RUNBACK_DEMO_RESEARCH_DIR",
+    "RUNBACK_DEMO_TICKET_LIMIT",
+    "RUNBACK_FIXTURE_DIR",
+}
 
 
 @click.command("claude")
@@ -31,6 +44,7 @@ def claude(prompt: str) -> None:
         "request_id": f"req_{ulid.new().str.lower()}",
         "prompt": prompt,
         "repo_path": str(Path.cwd().resolve()),
+        "env": _forwarded_env(),
     }
     try:
         response = _send(sock_path, body)
@@ -41,6 +55,14 @@ def claude(prompt: str) -> None:
         click.secho(f"runner error: {response.get('error')}", fg="red", err=True)
         sys.exit(1)
     click.secho(f"started run {response.get('run_id')} (pid {response.get('pid')})", fg="green")
+
+
+def _forwarded_env() -> dict[str, str]:
+    return {
+        name: value
+        for name in sorted(_FORWARDED_ENV_NAMES)
+        if (value := os.environ.get(name)) is not None
+    }
 
 
 def _send(sock_path: Path, body: dict[str, object]) -> dict[str, object]:

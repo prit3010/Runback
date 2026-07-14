@@ -98,10 +98,12 @@ class Normalizer:
             return
 
         if event_name == "Stop":
-            run.status = "success"
+            unfinished = reconciler.fail_running_nodes_for_stopped_run(session, run)
+            run.status = "failed" if unfinished or run.failure_node_id else "success"
             run.ended_at = _now()
             return
 
         if event_name == "StopFailure":
+            reconciler.fail_running_nodes_for_stopped_run(session, run)
             run.status = "failed"
             run.ended_at = _now()

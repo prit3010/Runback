@@ -20,6 +20,13 @@ export const statusMeta: Record<string, { label: string; className: string; cell
   skipped: { label: "skipped", className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", cellClassName: "bg-amber-400" },
   reused: { label: "reused", className: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", cellClassName: "bg-state-reused" },
   waiting_approval: { label: "waiting approval", className: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300", cellClassName: "bg-yellow-400" },
+  paused: { label: "paused", className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", cellClassName: "bg-amber-400" },
+  executed: { label: "executed", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", cellClassName: "bg-emerald-500" },
+  blocked: { label: "blocked", className: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300", cellClassName: "bg-red-500" },
+  pending_approval: { label: "pending approval", className: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300", cellClassName: "bg-yellow-400" },
+  online: { label: "online", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", cellClassName: "bg-emerald-500" },
+  idle: { label: "idle", className: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", cellClassName: "bg-sky-400" },
+  offline: { label: "offline", className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300", cellClassName: "bg-zinc-400" },
 };
 
 export function getPolicyMeta(policy?: string | null) {

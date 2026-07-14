@@ -1,7 +1,7 @@
 """Flow CRUD endpoints + flow-run trigger."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
@@ -9,14 +9,15 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from runback_server.db import engine
-from runback_server.ingest.ids import branch_id, new_id, run_id as new_run_id
+from runback_server.ingest.ids import branch_id, new_id
+from runback_server.ingest.ids import run_id as new_run_id
 from runback_server.models import Flow, FlowVersion, Run
 
 router = APIRouter()
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class FlowCreate(BaseModel):

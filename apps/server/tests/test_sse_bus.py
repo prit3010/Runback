@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import anyio
 import pytest
-
 from runback_server.schemas.sse_events import (
     EdgeCreatedPayload,
     GroupClosedPayload,

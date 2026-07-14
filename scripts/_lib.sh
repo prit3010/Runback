@@ -50,12 +50,16 @@ rb_preflight_stack() {
   if ! command -v runback >/dev/null 2>&1; then
     rb_require_cmd uv || return 1
   fi
-  rb_wait_for_http "http://localhost:8000/api/runs" 5 || {
+  backend_url="${RUNBACK_BACKEND_URL:-http://localhost:8000}"
+  backend_url="${backend_url%/}"
+  web_url="${RUNBACK_WEB_URL:-http://localhost:3000}"
+  web_url="${web_url%/}"
+  rb_wait_for_http "$backend_url/api/runs" 5 || {
     rb_err "Backend not reachable. Is 'uv run --project packages/runback-cli runback dev' running?"
     return 1
   }
-  rb_wait_for_http "http://localhost:3000" 5 || {
-    rb_warn "Frontend not reachable on :3000; continuing"
+  rb_wait_for_http "$web_url" 5 || {
+    rb_warn "Frontend not reachable at $web_url; continuing"
   }
 }
 

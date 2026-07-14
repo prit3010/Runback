@@ -57,6 +57,8 @@ def test_dev_help() -> None:
 
 
 def test_dev_prepares_database_before_starting_backend(monkeypatch) -> None:
+    monkeypatch.delenv("RUNBACK_RUNTIME_ROOT", raising=False)
+    monkeypatch.delenv("RUNBACK_DB_PATH", raising=False)
     calls = []
 
     class FakeProc:
@@ -97,5 +99,8 @@ def test_dev_prepares_database_before_starting_backend(monkeypatch) -> None:
     assert calls[0][0] == "run"
     assert calls[0][1] == ["uv", "run", "--extra", "dev", "alembic", "upgrade", "head"]
     assert calls[0][2]["cwd"] == "apps/server"
+    assert calls[0][2]["env"]["RUNBACK_RUNTIME_ROOT"] == str(Path(".runback").resolve())
+    assert calls[0][2]["env"]["RUNBACK_DB_PATH"] == str(Path(".runback/runback.db").resolve())
     assert calls[1][0] == "popen"
     assert "uvicorn" in calls[1][1]
+    assert calls[1][2]["env"]["RUNBACK_RUNTIME_ROOT"] == str(Path(".runback").resolve())

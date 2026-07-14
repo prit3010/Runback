@@ -7,6 +7,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -50,13 +51,17 @@ def runback_stack() -> Iterator[dict[str, str]]:
             pytest.skip(f"e2e tests require '{cmd}' on PATH")
 
     proc: subprocess.Popen[str] | None = None
+    log_file = None
     if not _port_open(8000):
         env = {**os.environ, "RUNBACK_DEMO_MODE": "1"}
+        log_file = tempfile.NamedTemporaryFile(
+            mode="w+", prefix="runback-e2e-stack-", suffix=".log", delete=False
+        )
         proc = subprocess.Popen(
             ["uv", "run", "runback", "dev"],
             cwd=str(REPO_ROOT),
             env=env,
-            stdout=subprocess.PIPE,
+            stdout=log_file,
             stderr=subprocess.STDOUT,
             text=True,
             preexec_fn=os.setsid if sys.platform != "win32" else None,
@@ -65,7 +70,8 @@ def runback_stack() -> Iterator[dict[str, str]]:
             _wait_for_url(f"{API_BASE}/api/runs", timeout=120)
         except TimeoutError:
             if proc.poll() is not None:
-                logs = proc.stdout.read() if proc.stdout else ""
+                log_file.seek(0)
+                logs = log_file.read()
                 pytest.fail(f"runback dev exited early. logs:\n{logs}")
             raise
 
@@ -80,11 +86,16 @@ def runback_stack() -> Iterator[dict[str, str]]:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             except Exception:  # noqa: BLE001
                 pass
+    if log_file is not None:
+        log_file.close()
 
 
 @pytest.fixture
 def latest_run_id(runback_stack: dict[str, str]) -> Callable[..., str]:
-    def _poll(timeout: float = 600.0, terminal_states: tuple[str, ...] = ("success", "failed", "paused")) -> str:
+    def _poll(
+        timeout: float = 600.0,
+        terminal_states: tuple[str, ...] = ("success", "failed", "paused"),
+    ) -> str:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             response = httpx.get(f"{runback_stack['api']}/api/runs", timeout=5)

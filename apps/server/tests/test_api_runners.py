@@ -3,11 +3,10 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
-
 from runback_server.db import create_all, engine
 from runback_server.main import app
 from runback_server.models import Runner
+from sqlmodel import Session, select
 
 
 @pytest.fixture(autouse=True)

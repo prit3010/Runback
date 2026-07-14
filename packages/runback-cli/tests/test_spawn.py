@@ -103,6 +103,32 @@ def test_spawn_claude_without_print_mode_omits_flag(
     assert "--print" not in record["argv"]
 
 
+def test_spawn_claude_includes_model_when_configured(
+    tmp_path: Path, fake_claude: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    forwarder = tmp_path / "fwd.sh"
+    forwarder.write_text("#!/bin/sh\n")
+    forwarder.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake_claude}:{os.environ['PATH']}")
+    spec = ClaudeSpawnSpec(
+        run_id="run_model",
+        prompt="x",
+        workspace_path=workspace,
+        hook_forwarder_path=forwarder,
+        runback_bin_dir=tmp_path,
+        model="sonnet",
+    )
+
+    proc = spawn_claude(spec)
+    proc.wait(timeout=5)
+
+    record = json.loads((tmp_path / "claude-invocation.json").read_text())
+    assert record["argv"][1:3] == ["--permission-mode", "bypassPermissions"]
+    assert record["argv"][3:5] == ["--model", "sonnet"]
+
+
 def test_spawn_claude_raises_on_missing_binary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -111,7 +111,7 @@ def test_full_replay_pipeline(client, fake_runner, monkeypatch):
     with Session(engine) as session:
         run_id, failed = _seed_backlog_run(session)
 
-    response = client.get(f"/api/runs/{run_id}/replay/recommendation", params={"nodeId": failed})
+    response = client.get(f"/api/runs/{run_id}/replay/recommendation", params={"node_id": failed})
     assert response.status_code == 200, response.text
     recommendation = response.json()
     assert recommendation["recommended_checkpoint_id"] == "cp_pre_edit_4"

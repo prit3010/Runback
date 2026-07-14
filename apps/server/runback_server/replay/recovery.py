@@ -96,6 +96,8 @@ def _nearest_inline_checkpoint(session: Session, ancestor_ids: list[str]) -> str
     by_id = {node.id: node for node in rows}
     for node_id in ancestor_ids:
         node = by_id.get(node_id)
+        if node and node.checkpoint_after_id:
+            return node.checkpoint_after_id
         if node and node.checkpoint_before_id:
             return node.checkpoint_before_id
     return None
